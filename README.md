@@ -1,24 +1,38 @@
-# 🧭 AI Client Intake Platform
+<div align="center">
 
-[![CI](https://img.shields.io/badge/CI-GitHub_Actions-2088FF?logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
-[![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](backend/)
-[![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=nextdotjs)](frontend/)
-[![Tests](https://img.shields.io/badge/tests-295_passing-brightgreen)](backend/tests/)
-[![Coverage](https://img.shields.io/badge/coverage-84%25-brightgreen)](backend/tests/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+# IntakeAI · Client Intake Platform
 
-### 🔗 [Project site](https://spqr2024.github.io/ai-client-intake-platform/) · [Telegram bot](https://t.me/aiclient_intake_bot) · [Documentation](#-more-docs) · [API reference](docs/API.md)
+**Turn a conversation into a sales opportunity your team can follow up on.**
 
-A **multi-tenant SaaS platform** that replaces static contact forms with an intelligent
-conversational interface. An AI agent interviews prospects 24/7, adapts its questions,
-qualifies and scores every lead, and hands your team a structured summary — with a
-built-in **kanban CRM**, **Telegram/email/in-app notifications**, **prompt management
-with versioning**, **semantic knowledge-base retrieval**, **AI analytics** and full
-**white-label branding** per workspace.
+[**Try the interview ↗**](https://spqr2024.github.io/ai-client-intake-platform/demo/) · [**Open the pipeline**](https://spqr2024.github.io/ai-client-intake-platform/demo/#board) · [**Explore analytics**](https://spqr2024.github.io/ai-client-intake-platform/demo/#analytics) · [**Watch the 75-second tour**](https://github.com/spqr2024/ai-client-intake-platform/releases/download/v2.5.0/AI-Intake-2.5.mp4)
 
-> Runs fully offline out of the box (deterministic mock AI, SQLite, in-memory cache) —
-> and scales up to Postgres + Redis + your choice of OpenAI / Anthropic / Gemini /
-> OpenRouter purely through configuration.
+[![Continuous integration](https://github.com/spqr2024/ai-client-intake-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/spqr2024/ai-client-intake-platform/actions/workflows/ci.yml)
+[![Backend and frontend test count](https://spqr2024.github.io/ai-client-intake-platform/tests.svg)](https://github.com/spqr2024/ai-client-intake-platform/actions/workflows/ci.yml)
+[![Backend coverage](https://spqr2024.github.io/ai-client-intake-platform/coverage.svg)](https://github.com/spqr2024/ai-client-intake-platform/actions/workflows/ci.yml)
+
+[![Intake assistant building a brief and qualifying the enquiry](docs/images/preview.gif)](https://spqr2024.github.io/ai-client-intake-platform/demo/)
+
+[Project site](https://spqr2024.github.io/ai-client-intake-platform/) · [Full application gallery](#application-gallery) · [Release downloads](https://github.com/spqr2024/ai-client-intake-platform/releases/tag/v2.5.0) · [API reference](docs/API.md) · [MIT license](LICENSE)
+
+</div>
+
+## Follow one opportunity
+
+1. Start the [guided interview](https://spqr2024.github.io/ai-client-intake-platform/demo/) as **Avery Chen**. Choose **Automation**, the suggested goal, **$5,000**, **ASAP** and **Email**. Confirm the sample contact.
+2. Open the brief to see how the answers add up to **90/100**. Inspect the conversation and activity history.
+3. In the same tab, open **Pipeline** and move Avery to **Qualified**, then **Won**. Drag a card or use its stage menu.
+4. Check **Analytics**. The won budget rises from $8,200 to $13,200. These figures represent fictional budgets. Reset the demo to replay it.
+
+| [Chat and scoring](site/demo/demo.js) | [Sales pipeline](https://spqr2024.github.io/ai-client-intake-platform/demo/#board) |
+|---|---|
+| ![Guided conversation](docs/images/chat.png) | ![Interactive board](docs/images/pipeline.png) |
+| ![Lead summary and transcript](docs/images/brief.png) | ![Sales metrics](docs/images/analytics.png) |
+
+**Public sandbox** · The browser simulates the assistant with guided prompts and deterministic scoring. Sample data stays in session storage. No account, provider key, paid API or outbound notification is involved. Only use fictional details. [Design and test notes](docs/SHOWCASE.md).
+
+**Full application** · Next.js and FastAPI provide authenticated workspaces, configurable conversations, lead management, knowledge retrieval and optional provider integrations. Use the built-in mock provider and SQLite for local evaluation. PostgreSQL, Redis and external models are configurable.
+
+The numerical badges above are built from the test reports for the latest successful Pages deployment. The CI badge tracks the main branch.
 
 **`DEMO_MODE=true` (the default in `.env.example`) provisions a populated demo
 workspace on first start** — 12 leads across the pipeline, full chat transcripts,
@@ -375,37 +389,21 @@ site/             # the project page published to GitHub Pages
 render.yaml       # one-click Render blueprint: API, web, Postgres, Redis
 ```
 
-## 📸 Screenshots
+## Application gallery
 
-> **Status:** this repository was built in a headless environment with no
-> browser automation, so the images are captured locally rather than committed
-> pre-baked — which also guarantees they always match your checkout.
-> **[docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)** specifies every route, state,
-> viewport and filename, plus a copy-paste checklist. Two commands and about
-> fifteen minutes produce the full set.
+Captured from the local Next.js application with FastAPI, SQLite, a seeded workspace and the mock assistant. Open any image for a closer look.
 
-```bash
-make demo        # API on :8000 with a fully populated demo workspace
-make frontend    # web app on :3000  →  admin@example.com / admin12345
-```
+| Customer interview | Manager inbox |
+|---|---|
+| ![Client conversation](docs/images/hero-chat.png) | ![Lead inbox](docs/images/leads.png) |
+| **Kanban** | **Lead detail** |
+| ![Kanban board](docs/images/dashboard-kanban.png) | ![Lead record](docs/images/lead-detail.png) |
+| **Conversation replay** | **AI analytics** |
+| ![Replay](docs/images/conversation-replay.png) | ![Analytics](docs/images/analytics-ai.png) |
+| **Workflow editor** | **Knowledge base** |
+| ![Workflow](docs/images/workflow-builder.png) | ![Documents](docs/images/knowledge-base.png) |
 
-**The views worth capturing** — each one proves a different claim:
-
-| View | Route | What it demonstrates |
-|---|---|---|
-| Conversational intake | `/` | Adaptive questions, quick replies, SSE streaming |
-| Kanban pipeline | `/admin` → Kanban | A real CRM board, not a lead list |
-| Lead detail | `/admin/leads/1` | AI summary feeding a workable record |
-| Conversation replay | `/admin/leads/1` → Replay | Step-by-step playback with workflow-node metadata |
-| AI analytics | `/admin/analytics` | Funnel, drop-off by node, capture confidence |
-| Visual workflow builder | `/admin/workflows` | Non-engineers editing the bot, with live validation |
-| Knowledge base | `/admin/kb` | Document ingestion with real indexing status |
-| Integrations | `/admin/settings` → Integrations | CRM adapters and the delivery log |
-| Mobile dashboard | `/admin` @ 393×852 | Genuine responsive layout, not a squeezed table |
-
-Four short GIF walkthroughs are scripted in the same guide: visitor → qualified
-lead, kanban management, editing the bot without code, and teaching the bot from
-an uploaded PDF.
+[CRM integrations](docs/images/settings-integrations.png) · [Mobile inbox](docs/images/mobile-dashboard.png) · [Mobile navigation](docs/images/mobile-navigation.png) · [Capture instructions](docs/SCREENSHOTS.md)
 
 ## ❓ FAQ
 

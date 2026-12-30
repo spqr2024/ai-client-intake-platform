@@ -308,6 +308,12 @@
     *{transition:none !important}
     .btn:hover,.card:hover,.doc:hover{transform:none}
   }
+.intro{display:grid;grid-template-columns:1fr 1.12fr;gap:42px;align-items:center;margin-bottom:56px}
+.intro h1{font-size:clamp(2.45rem,4.7vw,4.4rem);line-height:1.06}
+.intro .cta{margin-bottom:18px}.note{color:#b5c5dd;font-size:.89rem}.preview{display:block;padding:7px;border-radius:19px;border:1px solid #475884;background:#152038;box-shadow:0 24px 70px #061042}.preview img{display:block;width:100%;height:auto;border-radius:13px}
+.hero{padding:70px 0 48px}
+@media(max-width:860px){.intro{grid-template-columns:1fr;gap:24px;margin-bottom:28px}.hero{padding:42px 0}.nav .brand{font-size:15px}.nav .gh{display:none}.nav-links{flex-shrink:0}.intro .btn{padding:12px 14px}}
+
 </style>
 </head>
 <body>
@@ -320,7 +326,7 @@
       <a href="#features" class="hide-sm">Features</a>
       <a href="#architecture" class="hide-sm">Architecture</a>
       <a href="#stack" class="hide-sm">Stack</a>
-      <a href="#quickstart">Quick start</a>
+      <a href="demo/">Live demo</a>
       <a href="#story" class="hide-sm">Story</a>
       <a href="#docs" class="hide-sm">Docs</a>
       <a class="gh" href="__REPO_URL__">GitHub ↗</a>
@@ -330,24 +336,24 @@
 
 <section class="hero">
   <div class="wrap">
-    <span class="eyebrow">Open source · MIT</span>
-    <h1>Your contact form should <em>ask better questions</em>.</h1>
-    <p class="lede">
-      A multi-tenant SaaS platform that replaces static forms with a conversational AI agent.
-      It interviews prospects 24/7, adapts its questions, qualifies and scores every lead, and
-      hands your team a structured summary — with a built-in kanban CRM, Telegram / email / in-app
-      notifications, versioned prompts and semantic knowledge-base retrieval.
-    </p>
-    <div class="cta">
-      <a class="btn btn-primary" href="#quickstart">Get started</a>
-      <a class="btn btn-ghost" href="__REPO_URL__">View source on GitHub</a>
+    <div class="intro">
+      <div>
+        <span class="eyebrow">Interactive demo · v2.5</span>
+        <h1>From first chat to <em>qualified lead.</em></h1>
+        <p class="lede">See a project brief take shape as you answer. Review the score, move the opportunity through the pipeline and watch the sales figures change.</p>
+        <div class="cta">
+          <a class="btn btn-primary" href="demo/">Try the live demo ↗</a>
+          <a class="btn btn-ghost" href="demo/#board">Open CRM</a>
+        </div>
+        <p class="note">No sign-in. Simulated AI, fictional contacts and tab-local storage.</p>
+      </div>
+      <a class="preview" href="demo/#board"><img width="1440" height="900" src="pipeline.png" alt="Open the interactive sales pipeline with twelve sample leads and a completed enquiry"></a>
     </div>
-
     <div class="stats">
-      <div class="stat"><b>295</b><span>tests passing</span></div>
-      <div class="stat"><b>84%</b><span>backend coverage</span></div>
-      <div class="stat"><b>0</b><span>API keys to run it</span></div>
-      <div class="stat"><b>5</b><span>CRM integrations</span></div>
+      <div class="stat"><b>01</b><span>Interview the client</span></div>
+      <div class="stat"><b>02</b><span>Review the score</span></div>
+      <div class="stat"><b>03</b><span>Move the deal</span></div>
+      <div class="stat"><b>04</b><span>Check analytics</span></div>
     </div>
   </div>
 </section>
@@ -452,7 +458,7 @@
           <tr><td><b>Web</b></td><td>Next.js 15 · React 19 · TypeScript strict · Tailwind v4</td><td>Server-rendered public page for SEO, client-side dashboard</td></tr>
           <tr><td><b>Data</b></td><td>PostgreSQL (prod) · SQLite (dev)</td><td>One SQLAlchemy code path; nothing to install to start</td></tr>
           <tr><td><b>Cache / queue</b></td><td>Redis, optional</td><td>Cluster-wide rate limits and durable retries; degrades to in-process</td></tr>
-          <tr><td><b>Tests</b></td><td>pytest + coverage gate · Vitest</td><td>295 tests, no API keys or network required</td></tr>
+          <tr><td><b>Tests</b></td><td>pytest + coverage gate · Vitest</td><td>Python and browser checks with sample data</td></tr>
           <tr><td><b>Ops</b></td><td>Docker · Compose · GitHub Actions · Prometheus <code>/metrics</code></td><td>Reproducible builds, dependency audit and image scanning in CI</td></tr>
         </tbody>
       </table>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Turn a conversation into a scored lead. Explore the CRM and track simulated deals without an account."
+    />
+    <title>IntakeAI · Interactive workspace</title>
+    <link rel="stylesheet" href="demo.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to workspace</a>
+    <header>
+      <div class="bar">
+        <a href="../" class="brand"
+          ><span class="mark" aria-hidden="true">✳</span>Intake<span
+            >AI</span
+          ></a
+        >
+        <nav aria-label="Workspace">
+          <a href="#chat">Intake chat</a><a href="#board">Pipeline</a
+          ><a href="#analytics">Analytics</a>
+        </nav>
+        <div class="right">
+          <span class="pill">● &nbsp; Sandbox</span
+          ><button id="reset">Reset demo</button>
+        </div>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"></main>
+    <footer>
+      <span
+        >Browser simulation · Sample data stays in this tab · No messages are
+        sent</span
+      ><a href="../">Platform overview ↗</a>
+    </footer>
+    <dialog id="modal" aria-labelledby="modal-title"></dialog>
+    <div role="status" id="notice"></div>
+    <script defer src="demo.js"></script>
+  </body>
+</html>

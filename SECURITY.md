@@ -85,10 +85,7 @@ documented upgrade path.
 3. **`DEMO_MODE` defaults to `true` in `.env.example`** so a fresh clone looks
    alive. It only seeds a workspace with zero leads and is idempotent, but the
    deployment pre-flight checklist calls out disabling it in production.
-4. **One moderate advisory is knowingly unpatched**: a transitive PostCSS issue
-   inside Next.js build tooling whose published fix is a downgrade to Next 9. It
-   affects build-time CSS stringification, not runtime request handling. CI gates
-   at `high` so this is visible rather than silently auto-"fixed" by a downgrade.
+4. **Build dependencies.** The frontend pins the transitive PostCSS version via an npm override. Reassess it on each Next.js upgrade. CI checks the resolved dependency tree.
 5. **No OCR for scanned PDFs.** Images-without-text are rejected with an
    explanatory message rather than silently indexed as empty documents.
 

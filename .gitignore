@@ -46,3 +46,9 @@ Thumbs.db
 backend/uploads/
 backend/data/
 logs/
+
+backend/coverage.xml
+backend/backend.xml
+frontend/frontend.json
+frontend/*.tsbuildinfo
+reports/

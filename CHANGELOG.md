@@ -3,6 +3,17 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](https://semver.org/).
 
+## [2.5.0] — 2026-12-30
+
+### Added
+- Interactive browser sandbox with a guided interview, score explanation, replay, draggable CRM, CSV export and live pipeline metrics.
+- Playwright tests and captures for the standalone showcase and local application.
+- CI-generated test and coverage badges. Pages publishes only after verification.
+
+### Changed
+- Updated the frontend dependency lock and bundled Geist with the application for reproducible builds.
+- Refreshed the project site, screenshots, release downloads and walkthrough.
+
 ## [2.4.0] — 2026-07-21
 
 Client-chosen communication channel.

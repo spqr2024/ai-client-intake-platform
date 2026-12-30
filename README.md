@@ -12,7 +12,7 @@
 
 [![Intake assistant building a brief and qualifying the enquiry](docs/images/preview.gif)](https://spqr2024.github.io/ai-client-intake-platform/demo/)
 
-[Project site](https://spqr2024.github.io/ai-client-intake-platform/) · [Full application gallery](#application-gallery) · [Release downloads](https://github.com/spqr2024/ai-client-intake-platform/releases/tag/v2.5.0) · [API reference](docs/API.md) · [MIT license](LICENSE)
+[Project site](https://spqr2024.github.io/ai-client-intake-platform/) · [Full application gallery](#application-gallery) · [Offline HTML](https://github.com/spqr2024/ai-client-intake-platform/releases/download/v2.5.0/IntakeAI-Demo.html) · [Release downloads](https://github.com/spqr2024/ai-client-intake-platform/releases/tag/v2.5.0) · [API reference](docs/API.md) · [MIT license](LICENSE)
 
 </div>
 
@@ -97,7 +97,7 @@ Key design decisions:
 | **Data** | PostgreSQL (prod) · SQLite (dev, zero-config) | Same SQLAlchemy code path both ways; nothing to install to start |
 | **Cache / queue** | Redis, optional | Cluster-wide rate limits and durable retries; degrades to in-process |
 | **AI** | OpenAI · Anthropic · Gemini · OpenRouter · offline mock | Provider-agnostic behind one interface; the mock keeps tests deterministic |
-| **Tests** | pytest + coverage gate · Vitest + Testing Library | 295 tests (264 backend + 31 frontend), no API keys or network required |
+| **Tests** | pytest + coverage gate · Vitest + Testing Library | See the live badges for the latest passing test count and API coverage |
 | **Quality** | Ruff (lint + format) · ESLint · tsc strict · pre-commit | Enforced in CI, not by convention |
 | **Ops** | Docker (non-root, multi-stage) · Compose · GitHub Actions · Prometheus `/metrics` | Reproducible builds, dependency audits, image scanning in CI |
 
@@ -353,8 +353,8 @@ Interactive OpenAPI docs at `/docs`. Highlights (🔒 = JWT, 👑 = admin):
 ## 🧪 Testing & quality
 
 ```bash
-cd backend && ruff check app tests && pytest --cov=app   # 264 tests, 84% coverage
-cd frontend && npm run lint && npm run test:run && npm run build   # 31 tests
+cd backend && ruff check app tests && pytest --cov=app
+cd frontend && npm run lint && npm run test:run && npm run build
 ```
 
 - The suite runs with **zero API keys and zero external services** — mock LLM,

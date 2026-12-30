@@ -22,6 +22,7 @@ From the repository root, using Node 22 or newer, install the browser test tools
 npm install --no-save --no-package-lock playwright@1.66.1 axe-core@4.14.1
 npx playwright install chromium webkit
 node showcase-tests/demo.mjs
+node showcase-tests/offline.mjs
 ```
 
 Set DEMO_URL to an existing demo URL for hosted checks. The suite uses fresh contexts and runs the lead journey, contact options, HTML escaping, invalid input, stage changes, reload and reset at widths from 320 to 1440 CSS pixels. Chromium also checks drag-and-drop, CSV and selected axe rules. These checks do not cover physical devices or assistive technologies.

@@ -314,6 +314,19 @@
 .hero{padding:70px 0 48px}
 @media(max-width:860px){.intro{grid-template-columns:1fr;gap:24px;margin-bottom:28px}.hero{padding:42px 0}.nav .brand{font-size:15px}.nav .gh{display:none}.nav-links{flex-shrink:0}.intro .btn{padding:12px 14px}}
 
+@media(max-width:420px){
+  .steps,.two-col,.grid,.intro{grid-template-columns:minmax(0,1fr)}
+  .nav{padding-inline:14px;gap:8px}
+  .nav .brand{white-space:normal}
+  .nav-links{gap:8px}
+  .wrap:not(.nav){padding-inline:16px}
+  .intro h1{font-size:clamp(2rem,10vw,2.45rem)}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat span{white-space:normal;overflow-wrap:anywhere}
+  .hero .cta{gap:8px}
+  .grid>*,.steps>*,.two-col>*{min-width:0;overflow-wrap:anywhere}
+}
+@media(min-width:721px) and (max-width:960px){.nav-links .hide-sm{display:none}}
 </style>
 </head>
 <body>

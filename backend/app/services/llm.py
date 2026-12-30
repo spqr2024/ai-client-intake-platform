@@ -14,15 +14,13 @@ from app.core.config import get_settings
 
 logger = logging.getLogger(__name__)
 
-# Verified reachable 2026-07-19. Gemini pins the rolling "-latest" alias
-# because dated Gemini snapshots get closed to new API keys; the OpenRouter
-# default is a currently-listed free-tier model (its catalogue rotates, so
-# re-check with GET /api/v1/models if completions start 404-ing).
+# Free model IDs rotate. Only migrate our own retired default.
+RETIRED_OPENROUTER_MODEL = "openai/gpt-oss-20b:free"
 DEFAULT_MODELS = {
     "openai": "gpt-4o-mini",
     "anthropic": "claude-sonnet-5",
     "gemini": "gemini-flash-latest",
-    "openrouter": "openai/gpt-oss-20b:free",
+    "openrouter": "openrouter/free",
 }
 
 
@@ -45,6 +43,8 @@ def resolve_config(overrides: dict[str, str] | None = None) -> LLMConfig:
     o = overrides or {}
     provider = (o.get("ai_provider") or s.ai_provider or "mock").lower()
     model = o.get("ai_model") or s.ai_model or DEFAULT_MODELS.get(provider, "")
+    if provider == "openrouter" and model == RETIRED_OPENROUTER_MODEL:
+        model = DEFAULT_MODELS[provider]
     key_map = {
         "openai": s.openai_api_key,
         "anthropic": s.anthropic_api_key,
@@ -82,9 +82,21 @@ async def complete(
             return await _anthropic(messages, cfg, system)
         if cfg.provider == "gemini":
             return await _gemini(messages, cfg, system)
-    except (httpx.HTTPError, KeyError, IndexError) as exc:
-        logger.error("LLM call failed (%s): %s", cfg.provider, exc)
-        raise LLMError(str(exc)) from exc
+    except httpx.HTTPStatusError as exc:
+        code = exc.response.status_code
+        reason = {
+            401: "authentication rejected",
+            402: "insufficient credits",
+            403: "access denied",
+            404: "model or endpoint unavailable",
+            429: "rate or quota limit",
+        }.get(code, "upstream error")
+        logger.error("AI provider %s HTTP %d (%s)", cfg.provider, code, reason)
+        raise LLMError(f"{cfg.provider} HTTP {code}: {reason}") from None
+    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError, AttributeError) as exc:
+        # Provider URLs can contain API keys. Never propagate the original HTTP exception.
+        logger.error("AI provider %s failed (%s)", cfg.provider, type(exc).__name__)
+        raise LLMError(f"{cfg.provider}: {type(exc).__name__}") from None
     raise LLMError(f"Unknown provider: {cfg.provider}")
 
 

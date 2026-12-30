@@ -103,7 +103,7 @@ async def cmd_set_webhook(base_url: str) -> int:
             "secret_token": settings.telegram_webhook_secret,
             # Without this the CRM action buttons silently do nothing.
             "allowed_updates": ["message", "callback_query"],
-            "drop_pending_updates": True,
+            "drop_pending_updates": False,
         },
     )
     if not result:

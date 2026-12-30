@@ -157,13 +157,15 @@ make doctor-send   # also delivers one real Telegram message + email
 
 ```
   + OK   JWT_SECRET      64 chars
-  + OK   AI provider     openrouter/openai/gpt-oss-20b:free replied 'OK'
+  + OK   AI provider     openrouter/openrouter/free replied 'OK'
   - SKIP Embeddings      offline hashing embedder (no key needed)
   + OK   Telegram bot    @your_intake_bot
   ! WARN Telegram chat   TELEGRAM_CHAT_ID unset - send /start to the bot, then re-run
   + OK   Email/SMTP      authenticated as you@example.com on smtp.gmail.com
   + OK   CRM export      hubspot token accepted
 ```
+
+A registered Telegram webhook does not prove delivery. Verify the hostname, send /help and check the reply. A missing registration with a configured secret fails the production check. Delivery errors may be historical. The AI probe uses environment settings. Workspace overrides must be tested separately.
 
 Unconfigured integrations report `SKIP` rather than failing, so the command is
 meaningful on a zero-key install too. It exits non-zero only on a real failure,
@@ -177,8 +179,8 @@ Notes on individual providers:
 
 | Provider | Getting the credential |
 |---|---|
-| **Telegram** | Create a bot with [@BotFather](https://t.me/BotFather) → `TELEGRAM_BOT_TOKEN`. For `TELEGRAM_CHAT_ID`, send the bot a message and re-run `make doctor` — it lists the chats that have written to it. **`TELEGRAM_CHAT_ID` is not the bot's id** (the number before the colon in the token): a bot cannot message itself, so that value silently delivers nothing. It is the id of the person or group receiving alerts. |
-| **AI provider** | Set `AI_PROVIDER` to `openai`/`anthropic`/`gemini`/`openrouter` and the matching `*_API_KEY`. Leave `AI_MODEL` empty to use the verified default for that provider. |
+| **Telegram** | Create a bot with [@BotFather](https://t.me/BotFather) → `TELEGRAM_BOT_TOKEN`. Before enabling webhooks, use `make doctor` to discover the manager chat ID. With a webhook secret configured, the check uses getWebhookInfo and skips polling. **`TELEGRAM_CHAT_ID` is not the bot's id** (the number before the colon in the token): a bot cannot message itself, so that value silently delivers nothing. It is the id of the person or group receiving alerts. |
+| **AI provider** | Set `AI_PROVIDER` to `openai`/`anthropic`/`gemini`/`openrouter` and the matching `*_API_KEY`. Leave AI_MODEL empty for provider defaults. OpenRouter uses [Free Models Router](https://openrouter.ai/openrouter/free). The retired free GPT-OSS 20B ID is mapped to this router. Other explicit model selections are preserved. |
 | **Email** | Gmail needs an [app password](https://support.google.com/accounts/answer/185833), not your account password; spaces in it are optional. Leave `SMTP_HOST` empty to log emails to the console instead. |
 | **CRM** | `CRM_PROVIDER=hubspot` plus a private-app token in `CRM_API_KEY`. Anything set in **Settings → Integrations** overrides the env value. |
 

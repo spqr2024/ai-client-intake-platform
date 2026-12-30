@@ -12,6 +12,7 @@ import argparse
 import asyncio
 import smtplib
 import sys
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -88,6 +89,8 @@ async def check_llm() -> Result:
         return (SKIP, "AI provider", detail)
     try:
         reply = await llm.complete([{"role": "user", "content": "Reply with exactly: OK"}], cfg, system="")
+        if not reply.strip():
+            return (FAIL, "AI provider", "Empty completion")
         return (OK, "AI provider", f"{cfg.provider}/{cfg.model} replied {reply[:20]!r}")
     except Exception as exc:  # surface any transport/auth error
         return (FAIL, "AI provider", f"{cfg.provider}/{cfg.model}: {str(exc)[:120]}")
@@ -104,6 +107,28 @@ async def check_embeddings() -> Result:
         return (FAIL, "Embeddings", f"{provider.name}: {str(exc)[:120]}")
 
 
+def webhook_status(data: dict, *, production: bool) -> Result:
+    label = "Telegram webhook"
+    info = data.get("result")
+    if not data.get("ok") or not isinstance(info, dict):
+        return FAIL, label, "getWebhookInfo failed"
+    target = urlsplit(info.get("url") or "")
+    if not target.hostname:
+        return FAIL if production else WARN, label, "No webhook registered (polling only)"
+    if target.scheme != "https" or target.path != "/api/webhook/telegram":
+        return FAIL, label, "Expected HTTPS and /api/webhook/telegram"
+    allowed = info.get("allowed_updates")
+    if allowed and "message" not in allowed:
+        return FAIL, label, "Message updates disabled"
+    if allowed and "callback_query" not in allowed:
+        return WARN, label, "Manager button updates disabled"
+    pending = info.get("pending_update_count", 0)
+    detail = f"Registered on {target.hostname}, pending updates: {pending}"
+    if info.get("last_error_date") or info.get("last_error_message"):
+        return WARN, label, detail + " — delivery error recorded, verify with /help"
+    return WARN if pending else OK, label, detail
+
+
 async def check_telegram(send_test: bool) -> list[Result]:
     s = get_settings()
     if not s.telegram_bot_token:
@@ -113,14 +138,18 @@ async def check_telegram(send_test: bool) -> list[Result]:
     async with httpx.AsyncClient(timeout=20) as client:
         try:
             me = (await client.get(f"{base}/getMe")).json()
-        except httpx.HTTPError as exc:
-            return [(FAIL, "Telegram", f"getMe: {exc}")]
+        except (httpx.HTTPError, ValueError) as exc:
+            return [(FAIL, "Telegram", f"getMe: {type(exc).__name__}")]
         if not me.get("ok"):
             return [(FAIL, "Telegram", f"getMe rejected the token: {me.get('description')}")]
         out.append((OK, "Telegram bot", f"@{me['result'].get('username')}"))
 
         if s.telegram_webhook_secret:
-            out.append((OK, "Telegram webhook", "secret set — register it with setWebhook"))
+            try:
+                hook = (await client.get(f"{base}/getWebhookInfo")).json()
+                out.append(webhook_status(hook, production=s.is_production))
+            except (httpx.HTTPError, ValueError) as exc:
+                out.append((FAIL, "Telegram webhook", type(exc).__name__))
         else:
             out.append(
                 (
@@ -156,6 +185,8 @@ async def check_telegram(send_test: bool) -> list[Result]:
                 ).json()
                 status = OK if sent.get("ok") else FAIL
                 out.append((status, "Telegram send", sent.get("description", "test message delivered")))
+        elif s.telegram_webhook_secret:
+            out.append((WARN, "Telegram chat", "Set a manager chat ID for alerts. Polling skipped."))
         else:
             # Not configured yet — surface any chat that has messaged the bot
             # so the operator can copy the id straight into .env.

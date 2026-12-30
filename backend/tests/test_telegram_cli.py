@@ -113,6 +113,7 @@ def test_set_webhook_registers_url_secret_and_updates(token, api, monkeypatch):
     # Omitting callback_query leaves the Accept/Reject buttons inert.
     assert "callback_query" in payload["allowed_updates"]
     assert "message" in payload["allowed_updates"]
+    assert payload["drop_pending_updates"] is False
     assert any(m == "setMyCommands" for m, _ in api.calls)
 
 

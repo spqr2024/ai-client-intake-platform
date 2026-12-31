@@ -16,6 +16,12 @@
 
 </div>
 
+## Version 3.0 · Cloudflare and Supabase staging
+
+[Deployment and rollback guide](docs/CLOUD.md) · [Gateway checks](https://github.com/spqr2024/ai-client-intake-platform/actions/workflows/edge.yml)
+
+The staging branch adds a Cloudflare Worker, Telegram queue, private Supabase database, staff authentication, attachment storage and an administrator diagnostics page. FastAPI remains the application origin. The badges, public sandbox and video above describe the published portfolio release.
+
 ## Follow one opportunity
 
 1. Start the [guided interview](https://spqr2024.github.io/ai-client-intake-platform/demo/) as **Avery Chen**. Choose **Automation**, the suggested goal, **$5,000**, **ASAP** and **Email**. Confirm the sample contact.
@@ -251,7 +257,7 @@ Full checklist, Compose, Kubernetes sketch, backups and rollback:
 
 ## 📱 Telegram bot
 
-Live bot: **[@aiclient_intake_bot](https://t.me/aiclient_intake_bot)**
+Telegram bot (availability depends on the active deployment) **[@aiclient_intake_bot](https://t.me/aiclient_intake_bot)**
 
 The bot is a second front-end, not a notifier. Every chat resolves to one of two
 roles, and they have **disjoint** capabilities:

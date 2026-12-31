@@ -3,6 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
+from app.core.config import get_settings
 from app.core.rate_limit import client_ip, login_succeeded, login_throttle, rate_limit
 from app.core.security import (
     create_access_token,
@@ -14,7 +15,7 @@ from app.core.security import (
 from app.db import get_db
 from app.models import User
 from app.schemas import LoginRequest, RefreshRequest, TokenResponse, UserOut
-from app.services import audit
+from app.services import audit, supabase
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -26,7 +27,12 @@ def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
     login_throttle(body.email, ip)
 
     user = db.scalars(select(User).where(User.email == body.email.lower())).first()
-    if user is None or not verify_password(body.password, user.password_hash):
+    valid = (
+        supabase.authenticate(body.email, body.password)
+        if get_settings().supabase_auth
+        else user is not None and verify_password(body.password, user.password_hash)
+    )
+    if user is None or not valid:
         if user is not None:
             audit.record(db, user.workspace_id, body.email, "login_failed", "user", user.id, request=request)
         raise HTTPException(status_code=401, detail="Invalid email or password")

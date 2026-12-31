@@ -77,6 +77,22 @@ async def complete(
         return ""
     try:
         if cfg.provider in ("openai", "openrouter"):
+            if (
+                cfg.provider == "openrouter"
+                and cfg.model.endswith(":free")
+                and get_settings().openrouter_fallback
+            ):
+                from dataclasses import replace
+
+                try:
+                    return await _openai_compatible(messages, cfg, system)
+                except httpx.HTTPStatusError as exc:
+                    if exc.response.status_code not in (404, 429, 500, 502, 503, 504):
+                        raise
+                except httpx.TimeoutException:
+                    pass
+                logger.warning("Retrying once via OpenRouter free routing")
+                cfg = replace(cfg, model="openrouter/free")
             return await _openai_compatible(messages, cfg, system)
         if cfg.provider == "anthropic":
             return await _anthropic(messages, cfg, system)

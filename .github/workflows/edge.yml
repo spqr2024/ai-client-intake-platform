@@ -1,0 +1,64 @@
+name: Cloudflare gateway
+on:
+  push:
+    branches: [feature/intake-3-cloudflare-supabase, main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  edge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local_ci
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r backend/requirements.txt
+      - name: Build static application
+        working-directory: frontend
+        run: |
+          npm ci
+          NEXT_PUBLIC_EDGE=1 npx next build
+          test -s out/admin/integrations.html
+      - name: Worker contracts and deployment bundle
+        working-directory: edge
+        run: |
+          npm ci
+          npm test
+          npx wrangler deploy --dry-run
+      - name: Exercise workerd against a disposable PostgreSQL API
+        env:
+          DATABASE_URL: postgresql+psycopg://postgres:local_ci@127.0.0.1:5432/postgres
+          ORIGIN_SECRET: ci-only-disposable-origin-credential
+          TELEGRAM_WEBHOOK_SECRET: test-webhook-secret
+          AI_PROVIDER: mock
+        run: |
+          set -eu
+          (cd backend && python -m uvicorn app.main:app --port 8351) >/tmp/intake.log 2>&1 &
+          cd edge
+          printf 'API_ORIGIN=http://127.0.0.1:8351\nORIGIN_SECRET=%s\nTELEGRAM_WEBHOOK_SECRET=%s\n' "$ORIGIN_SECRET" "$TELEGRAM_WEBHOOK_SECRET" > .dev.vars
+          npx wrangler dev --local --port 8352 > /tmp/worker.log 2>&1 &
+          trap 'tail -30 /tmp/intake.log /tmp/worker.log' ERR
+          base=http://127.0.0.1:8352
+          curl -fsS --retry 15 --retry-all-errors --retry-delay 2 "$base/health/ready" | grep ready
+          curl -fsS "$base/admin/login" -o /tmp/login.html
+          grep -q '<html' /tmp/login.html
+          curl -fsS "$base/api/public/branding" | grep company_name
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$base/api/webhook/telegram")" = 403
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8351/api/public/branding)" = 403
+          curl -fsS -H 'Content-Type: application/json' -d '{"language":"en","name":"Tester","email":"ci@example.org"}' "$base/api/chat/start" | grep conversation_id

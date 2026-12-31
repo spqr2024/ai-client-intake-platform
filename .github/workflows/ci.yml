@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/intake-3-cloudflare-supabase]
   pull_request:
 
 concurrency:

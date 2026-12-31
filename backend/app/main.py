@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import secrets
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -18,6 +19,7 @@ from app.api import (
     health,
     kb,
     leads,
+    operations,
     public,
     telegram,
     users,
@@ -195,6 +197,14 @@ def create_app() -> FastAPI:
     async def observability(request: Request, call_next):
         """Assigns a request id, records latency/status metrics, emits one
         structured access log line, and guarantees security headers."""
+        if (
+            settings.origin_secret
+            and request.url.path not in ("/health/live", "/health/ready", "/health")
+            and not secrets.compare_digest(
+                request.headers.get("x-intake-origin", "").encode(), settings.origin_secret.encode()
+            )
+        ):
+            return JSONResponse({"detail": "Gateway required"}, status_code=403)
         request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:16]
         request_id_var.set(request_id)
         request_path_var.set(request.url.path)
@@ -248,6 +258,7 @@ def create_app() -> FastAPI:
 
     for router in (
         health.router,
+        operations.router,
         auth.router,
         users.router,
         chat.router,

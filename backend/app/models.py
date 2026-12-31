@@ -38,6 +38,12 @@ class Workspace(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class DeliveryReceipt(Base):
+    __tablename__ = "telegram_delivery_receipts"
+    key: Mapped[str] = mapped_column(String(100), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
 class User(Base):
     __tablename__ = "users"
 

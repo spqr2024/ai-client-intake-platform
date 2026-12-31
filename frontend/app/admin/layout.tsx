@@ -7,6 +7,7 @@ import { api, getToken, logout, setTokens, NotificationOut, UserOut } from "@/li
 import { focusRing } from "@/components/ui";
 
 const NAV = [
+  { href: "/admin/integrations", label: "Integrations", icon: "◉", adminOnly: true },
   { href: "/admin", label: "Leads", icon: "📋" },
   { href: "/admin/analytics", label: "Analytics", icon: "📊" },
   { href: "/admin/prompts", label: "Prompts", icon: "🧠", adminOnly: true },

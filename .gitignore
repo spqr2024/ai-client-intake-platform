@@ -36,6 +36,10 @@ credentials.docx
 # behind if it cannot rewrite the archive (locked file on Windows).
 *_unzipped/
 
+edge/.wrangler/
+edge/.dev.vars*
+frontend/out/
+*.dump
 # IDE / OS
 .vscode/
 .idea/

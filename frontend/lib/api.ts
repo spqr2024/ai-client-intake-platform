@@ -1,5 +1,7 @@
 export const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+  process.env.NEXT_PUBLIC_EDGE === "1"
+    ? ""
+    : process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 const TOKEN_KEY = "intake_token";
 const REFRESH_KEY = "intake_refresh";
@@ -63,7 +65,7 @@ export async function api<T = unknown>(
   path: string,
   options: RequestInit = {},
   auth = false,
-  isRetry = false
+  isRetry = false,
 ): Promise<T> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -94,10 +96,14 @@ export async function logout() {
   const refresh = getRefreshToken();
   if (refresh) {
     try {
-      await api("/api/auth/logout", {
-        method: "POST",
-        body: JSON.stringify({ refresh_token: refresh }),
-      }, true);
+      await api(
+        "/api/auth/logout",
+        {
+          method: "POST",
+          body: JSON.stringify({ refresh_token: refresh }),
+        },
+        true,
+      );
     } catch {
       /* revocation is best-effort */
     }

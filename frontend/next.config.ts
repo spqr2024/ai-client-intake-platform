@@ -3,7 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Emits a self-contained server bundle so the production image ships only
   // the modules actually imported (see frontend/Dockerfile).
-  output: "standalone",
+  output: process.env.NEXT_PUBLIC_EDGE === "1" ? "export" : "standalone",
+  images: { unoptimized: process.env.NEXT_PUBLIC_EDGE === "1" },
   reactStrictMode: true,
   poweredByHeader: false,
 

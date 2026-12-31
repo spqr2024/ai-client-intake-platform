@@ -24,6 +24,13 @@ class Settings(BaseSettings):
     demo_mode: bool = False
 
     database_url: str = ""
+    origin_secret: str = ""
+    supabase_url: str = ""
+    supabase_auth: bool = False
+    supabase_publishable_key: str = ""
+    supabase_storage_key: str = ""
+    supabase_bucket: str = ""
+    openrouter_fallback: bool = False
     redis_url: str = ""  # e.g. redis://localhost:6379/0 — optional, graceful fallback
     jwt_secret: str = "change-me-in-production"
     jwt_algorithm: str = "HS256"
@@ -166,6 +173,14 @@ class Settings(BaseSettings):
                 "the webhook fails closed, so manager actions will not work."
             )
 
+        if self.origin_secret and len(self.origin_secret) < 32:
+            errors.append("ORIGIN_SECRET needs at least 32 characters.")
+        if (self.supabase_auth or self.supabase_bucket) and not self.supabase_url.startswith("https://"):
+            errors.append("An HTTPS SUPABASE_URL is required.")
+        if self.supabase_auth and not self.supabase_publishable_key:
+            errors.append("Missing SUPABASE_PUBLISHABLE_KEY.")
+        if self.supabase_bucket and not self.supabase_storage_key:
+            errors.append("Missing SUPABASE_STORAGE_KEY.")
         return errors
 
 

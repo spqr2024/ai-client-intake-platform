@@ -2,11 +2,13 @@ import logging
 import secrets as secrets_lib
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.rate_limit import rate_limit
 from app.db import get_db
+from app.models import DeliveryReceipt
 from app.services import telegram as telegram_service
 
 logger = logging.getLogger(__name__)
@@ -44,4 +46,28 @@ async def telegram_webhook(request: Request, db: Session = Depends(get_db)):
         raise HTTPException(status_code=403, detail="Invalid webhook secret")
 
     update = await request.json()
-    return await telegram_service.handle_update(db, update)
+    if not settings.origin_secret:
+        return await telegram_service.handle_update(db, update)
+    if not isinstance(update, dict) or type(update.get("update_id")) is not int:
+        raise HTTPException(400, "Missing update id")
+    bot = settings.telegram_bot_token.partition(":")[0]
+    if not bot.isdecimal():
+        raise HTTPException(503, "Bot token missing")
+    key = f"{bot}:{update['update_id']}"
+    db.add(DeliveryReceipt(key=key))
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        if db.get(DeliveryReceipt, key):
+            return {"ok": True, "duplicate": True}
+        raise
+    try:
+        return await telegram_service.handle_update(db, update)
+    except Exception:
+        db.rollback()
+        receipt = db.get(DeliveryReceipt, key)
+        if receipt:
+            db.delete(receipt)
+            db.commit()
+        raise

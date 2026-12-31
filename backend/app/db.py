@@ -13,6 +13,8 @@ class Base(DeclarativeBase):
 def _make_engine():
     url = get_settings().resolved_database_url
     kwargs: dict = {"pool_pre_ping": True}
+    if url.startswith("postgresql"):
+        kwargs.update(pool_size=3, max_overflow=2, connect_args={"prepare_threshold": None})
     if url.startswith("sqlite"):
         kwargs["connect_args"] = {"check_same_thread": False}
     return create_engine(url, **kwargs)

@@ -5,7 +5,7 @@ import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFile
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -22,6 +22,7 @@ from app.schemas import (
     ChatStartResponse,
 )
 from app.services import chat as chat_service
+from app.services import supabase
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
 
@@ -166,6 +167,19 @@ def download_attachment(
         raise HTTPException(status_code=404, detail="Attachment not found")
 
     path = get_settings().upload_dir / attachment.stored_name
+    if attachment.stored_name.startswith("sb:"):
+        from urllib.parse import quote
+
+        data = supabase.object_request("GET", attachment.stored_name[3:])
+        return Response(
+            data,
+            media_type="application/octet-stream",
+            headers={
+                "Content-Disposition": "attachment; filename*=UTF-8''" + quote(attachment.filename, safe=""),
+                "Cache-Control": "private, no-store",
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
     if not path.exists():
         raise HTTPException(status_code=410, detail="Stored file is no longer available")
 
@@ -201,9 +215,13 @@ async def upload_file(
     if len(content) > settings.max_upload_mb * 1024 * 1024:
         raise HTTPException(status_code=413, detail=f"File exceeds {settings.max_upload_mb} MB limit")
 
-    settings.upload_dir.mkdir(parents=True, exist_ok=True)
     stored_name = f"{uuid.uuid4().hex}{suffix}"
-    (settings.upload_dir / stored_name).write_bytes(content)
+    if settings.supabase_bucket:
+        await asyncio.to_thread(supabase.object_request, "POST", stored_name, content)
+        stored_name = "sb:" + stored_name
+    else:
+        settings.upload_dir.mkdir(parents=True, exist_ok=True)
+        (settings.upload_dir / stored_name).write_bytes(content)
 
     attachment = Attachment(
         conversation_id=conversation.id,

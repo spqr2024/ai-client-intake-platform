@@ -3,6 +3,12 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](https://semver.org/).
 
+## [3.0.0] — 2026-12-31
+
+- Add Cloudflare Workers ingress, static Next.js export, Telegram queue and delivery receipts.
+- Support Supabase PostgreSQL, verified staff sign-in and private attachments.
+- Add operator probes and optional free-model failover. Retain the standalone stack.
+
 ## [2.5.0] — 2026-12-30
 
 ### Added

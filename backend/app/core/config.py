@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     demo_mode: bool = False
 
     database_url: str = ""
+    private_schema: bool = False
     origin_secret: str = ""
     supabase_url: str = ""
     supabase_auth: bool = False

@@ -9,6 +9,7 @@ actions (Accept / Reject / Call, /note command).
 
 import html
 import logging
+from contextvars import ContextVar
 from urllib.parse import urlparse
 
 import httpx
@@ -21,6 +22,9 @@ from app.services import runtime_settings
 logger = logging.getLogger(__name__)
 
 API_BASE = "https://api.telegram.org"
+
+
+reply_buffer: ContextVar[list | None] = ContextVar("reply_buffer", default=None)
 
 
 class TelegramError(Exception):
@@ -54,6 +58,10 @@ async def _api(method: str, payload: dict, raise_on_error: bool = False) -> dict
         if raise_on_error:
             raise TelegramError("TELEGRAM_BOT_TOKEN is not configured")
         return None
+    buffer = reply_buffer.get()
+    if buffer is not None and method == "sendMessage" and not raise_on_error:
+        buffer.append(payload)
+        return {"ok": True}
     url = f"{API_BASE}/bot{settings.telegram_bot_token}/{method}"
     try:
         async with httpx.AsyncClient(timeout=15) as client:

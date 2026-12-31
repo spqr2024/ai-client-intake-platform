@@ -38,6 +38,15 @@ class Workspace(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class PendingReply(Base):
+    __tablename__ = "telegram_reply_outbox"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    receipt: Mapped[str] = mapped_column(
+        ForeignKey("telegram_delivery_receipts.key", ondelete="CASCADE"), index=True
+    )
+    payload: Mapped[dict] = mapped_column(JSON)
+
+
 class DeliveryReceipt(Base):
     __tablename__ = "telegram_delivery_receipts"
     key: Mapped[str] = mapped_column(String(100), primary_key=True)

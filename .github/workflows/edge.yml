@@ -40,6 +40,8 @@ jobs:
         run: |
           npm ci
           npm test
+          npm install --no-save --package-lock=false playwright@1.66.1
+          npx playwright install --with-deps chromium
           npx wrangler deploy --dry-run
       - name: Exercise workerd against a disposable PostgreSQL API
         env:
@@ -47,13 +49,23 @@ jobs:
           ORIGIN_SECRET: ci-only-disposable-origin-credential
           TELEGRAM_WEBHOOK_SECRET: test-webhook-secret
           AI_PROVIDER: mock
+          PRIVATE_SCHEMA: "true"
+          TELEGRAM_BOT_TOKEN: "123456:ci-placeholder"
+          ADMIN_EMAIL: test@example.org
+          ADMIN_PASSWORD: local-ci-fixture-only
+          DEMO_MODE: "true"
         run: |
           set -eu
+          python - <<'PY'
+          import psycopg
+          with psycopg.connect("postgresql://postgres:local_ci@127.0.0.1:5432/postgres") as conn:
+              conn.execute("CREATE SCHEMA intake")
+          PY
           (cd backend && python -m uvicorn app.main:app --port 8351) >/tmp/intake.log 2>&1 &
           cd edge
           printf 'API_ORIGIN=http://127.0.0.1:8351\nORIGIN_SECRET=%s\nTELEGRAM_WEBHOOK_SECRET=%s\n' "$ORIGIN_SECRET" "$TELEGRAM_WEBHOOK_SECRET" > .dev.vars
           npx wrangler dev --local --port 8352 > /tmp/worker.log 2>&1 &
-          trap 'tail -30 /tmp/intake.log /tmp/worker.log' ERR
+          trap 'tail -n 30 /tmp/intake.log /tmp/worker.log' ERR
           base=http://127.0.0.1:8352
           curl -fsS --retry 15 --retry-all-errors --retry-delay 2 "$base/health/ready" | grep ready
           curl -fsS "$base/admin/login" -o /tmp/login.html
@@ -62,3 +74,16 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$base/api/webhook/telegram")" = 403
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8351/api/public/branding)" = 403
           curl -fsS -H 'Content-Type: application/json' -d '{"language":"en","name":"Tester","email":"ci@example.org"}' "$base/api/chat/start" | grep conversation_id
+          for attempt in 1 2; do
+            curl -fsS -H 'Content-Type: application/json' -H "X-Telegram-Bot-Api-Secret-Token: $TELEGRAM_WEBHOOK_SECRET" -d '{"update_id":12345}' "$base/api/webhook/telegram" | grep true
+          done
+          python - <<'PY'
+          import time, psycopg
+          with psycopg.connect("postgresql://postgres:local_ci@127.0.0.1:5432/postgres") as conn:
+              for _ in range(25):
+                  count=conn.execute("SELECT count(*) FROM intake.telegram_delivery_receipts").fetchone()[0]
+                  if count: break
+                  time.sleep(1)
+              assert count==1, "No receipt from Cloudflare Queue"
+          PY
+          node browser-check.mjs

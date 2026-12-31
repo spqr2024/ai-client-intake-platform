@@ -128,3 +128,29 @@ def test_admin_probe(client, auth_headers, monkeypatch, cfg):
     assert rows["Telegram"] == "OK"
     assert rows["AI"] == "SKIP"
     assert cfg.telegram_bot_token not in result.text
+
+
+def test_reply_failure_retries_without_reapplying_command(client, monkeypatch, cfg):
+    monkeypatch.setattr(cfg, "origin_secret", "g" * 32)
+    headers = {
+        "X-Intake-Origin": cfg.origin_secret,
+        "X-Telegram-Bot-Api-Secret-Token": cfg.telegram_webhook_secret,
+    }
+    data = {"update_id": 789101, "message": {"chat": {"id": 42}, "text": "/help"}}
+    calls = []
+    handled = []
+    actual = telegram.handle_update
+
+    async def handler(*args):
+        handled.append(1)
+        return await actual(*args)
+
+    async def fake_post(self, url, **kw):
+        calls.append(kw["json"]["text"])
+        return httpx.Response(200, json={"ok": len(calls) > 1})
+
+    monkeypatch.setattr(telegram, "handle_update", handler)
+    monkeypatch.setattr(httpx.AsyncClient, "post", fake_post)
+    for status in (503, 200, 200):
+        assert client.post("/api/webhook/telegram", headers=headers, json=data).status_code == status
+    assert len(handled) == 1 and len(calls) == 2 and calls[0] == calls[1]

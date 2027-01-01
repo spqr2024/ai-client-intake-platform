@@ -236,6 +236,7 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright@1.66.1 axe-core@4.14.1
       - run: npx playwright install --with-deps chromium webkit
       - run: node showcase-tests/demo.mjs
+      - run: node showcase-tests/portfolio.mjs
       - name: Check standalone build
         run: |
           node showcase-tests/offline.mjs

@@ -3,6 +3,13 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](https://semver.org/).
 
+## [2.6.0] - Portfolio Edition
+
+- Follow an enquiry through a simulated Telegram handoff, decision and analytics in a 16-lead sandbox.
+- Launch the hosted service with readiness feedback and a fallback to the browser demo.
+- Check Telegram registration on startup without sending messages or logging credentials.
+- Improve chat startup, mobile sizing and streaming consistency.
+
 ## [2.5.0] — 2026-12-30
 
 ### Added

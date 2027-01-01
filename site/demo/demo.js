@@ -90,10 +90,14 @@ const seed = () =>
     "Noel Dean",
     "Eli Stone",
     "Lois Gray",
+    "Alex Shaw",
+    "Sora Lin",
+    "Lea Marlow",
+    "Ravi Das",
   ].map((name, i) => {
     const service = i % 4,
       channel = Object.keys(contacts)[i % 3],
-      stage = [0, 1, 3, 2, 0, 2, 1, 3, 0, 1, 1, 2][i];
+      stage = [0, 1, 3, 2, 0, 2, 1, 3, 0, 1, 1, 2, 0, 1, 2, 0][i];
     return {
       id: 1200 - i,
       name,
@@ -101,6 +105,7 @@ const seed = () =>
       goals: goals[service],
       budget: [
         5200, 9200, 6000, 2800, 3600, 4500, 12500, 2200, 8000, 3200, 7300, 2400,
+        8400, 1400, 2500, 6800,
       ][i],
       timeline: i % 3 ? "Next month" : "ASAP",
       channel,
@@ -124,17 +129,29 @@ const esc = (v) =>
         x
       ],
   );
-const key = "intake-demo-25";
+const key = "intake-demo-26";
 let data;
 function fresh() {
   return { leads: seed(), draft: {}, complete: 0 };
 }
 try {
   data = JSON.parse(sessionStorage.getItem(key)) || fresh();
+  if (!data.saved || Date.now() - data.saved >= 1800000) data = fresh();
 } catch {
   data = fresh();
 }
 let timer;
+let expiry;
+function expire() {
+  clearTimeout(expiry);
+  expiry = setTimeout(() => {
+    data = fresh();
+    save();
+    render();
+    flash("Demo reset after 30 minutes without saved changes");
+  }, Math.max(0, 1800000 - (Date.now() - (data.saved || Date.now()))));
+}
+expire();
 function flash(msg) {
   clearTimeout(timer);
   $("#notice").textContent = msg;
@@ -142,6 +159,8 @@ function flash(msg) {
 }
 function save() {
   try {
+    data.saved = Date.now();
+    expire();
     sessionStorage.setItem(key, JSON.stringify(data));
   } catch {
     flash("Storage unavailable. Changes last until reload.");
@@ -225,8 +244,8 @@ function chat() {
       href("board", "View pipeline →"),
     ) +
     `<div class="split"><section class="panel chat"><div class="row head"><div class="right"><span aria-hidden="true" class="mark">✳</span><div><h2>Intake assistant</h2><small>Simulated AI · Guided replies</small></div></div><button id="restart">${done ? "New chat" : "Start over"}</button></div>
- <div class="messages" aria-live="polite">${transcript(a)}${done ? bubble("Thanks, " + a.name + "! Your brief is ready for review. Lead #" + data.complete + " is now in New.") : bubble(promptAt(n, a))}</div>
- <div class="composer">${done ? `<div class="choice"><button class="primary" data-id="${data.complete}">Open lead #${data.complete}</button>${href("board", "See pipeline →")}</div>` : form}</div></section>
+ <div class="messages" aria-live="polite">${transcript(a)}${done ? bubble("Thanks, " + a.name + "! Your brief is ready for review. Lead #" + data.complete + " is in " + stages[lead(data.complete).stage] + ".") : bubble(promptAt(n, a))}</div>
+ <div class="composer">${done ? `<div class="choice"><button class="primary" data-id="${data.complete}">Open lead #${data.complete}</button>${href("flow", "Review handoff →")}</div>` : form}</div></section>
  <section class="panel brief"><div class="row dark"><div><small>LIVE QUALIFICATION</small><h2>Project brief</h2><progress value="${done ? 7 : n}" max="7" aria-label="Answers"></progress><small>${done ? 7 : n} of 7 answers</small></div>
  <div class="ring" style="background:conic-gradient(#9af0d9 ${score(a)}%,#ffffff33 0)"><div><b>${score(a)}</b><small>/ 100</small></div></div></div>
  <div class="pad">${list(a)}${explain(a)}<p class="hint">${done ? "Brief saved. Open the lead to review the conversation and update its stage." : "Watch the score change with your answers. Only completed briefs enter the pipeline."}</p></div></section></div>`;
@@ -309,9 +328,9 @@ function detail(id) {
   const a = lead(id);
   if (!a) return;
   modal.innerHTML = `<div class="row"><small>LEAD #${id}</small><button data-close>Close ✕</button></div><h2 id="modal-title">${esc(a.name)}</h2><div class="row"><span class="score">Score ${score(a)}/100</span>${stageSelect(a)}</div>
- <p class="hint">${esc(a.name)} is looking for ${esc(a.service.toLowerCase())} support with a budget of ${money(a.budget)}. Follow up via ${a.channel}.</p>
+ <p class="eyebrow">Sample AI summary</p><p class="hint">${esc(a.name)} is looking for ${esc(a.service.toLowerCase())} support with a budget of ${money(a.budget)}. Follow up via ${a.channel}.</p>
  ${list(a)}${explain(a)}<details><summary>Conversation replay</summary><div class="transcript">${transcript(a)}</div></details>
- <h3 style="margin-top:18px">Activity</h3><p id="history">${a.history.join(" → ")}</p>`;
+ <h3 style="margin-top:18px">Activity</h3><p id="history">${esc(a.history.join(" → "))}</p>`;
   modal.showModal();
   modal.scrollTop = 0;
 }
@@ -458,8 +477,162 @@ function analytics() {
       .join("") || "<p>No open opportunities.</p>") +
     "</section>";
 }
+const phases = [
+  ["Conversation", "Read the client’s request"],
+  ["Qualification", "Extract the project requirements"],
+  ["Budget & timeline", "Check the commercial fit"],
+  ["Lead score", "Explain the priority"],
+  ["CRM", "Save the opportunity"],
+  ["Telegram", "Notify the manager"],
+  ["Decision", "Choose the next step"],
+];
+let replayTimer;
+let step = 0;
+function journey() {
+  clearTimeout(replayTimer);
+  const a = lead(data.complete) || data.leads[0];
+  const rating = score(a);
+  const approved = a.stage > 0;
+  const decision = approved
+    ? "Stage updated · " + stages[a.stage]
+    : a.followup
+      ? "Follow-up requested"
+      : "Review required";
+  const preview = [
+    bubble("What would you like to build?") +
+      bubble(a.service, true) +
+      bubble(a.goals, true),
+    '<span class="eyebrow">Sample AI brief</span><h2>' +
+      esc(a.service) +
+      "</h2><p>" +
+      esc(a.goals) +
+      "</p><p>Contact " +
+      esc(a.name) +
+      " via " +
+      esc(a.channel) +
+      ".</p>",
+    "<small>Estimated budget</small><h2>" +
+      money(a.budget) +
+      "</h2><p>Requested start · " +
+      esc(a.timeline) +
+      "</p>",
+    "<h2>" +
+      rating +
+      " / 100</h2><p>" +
+      (rating >= 80
+        ? "Prioritize a discovery call."
+        : "Confirm the scope before quoting.") +
+      "</p>" +
+      explain(a),
+    "<small>Opportunity #" +
+      a.id +
+      "</small><h2>" +
+      esc(a.name) +
+      "</h2><p>" +
+      money(a.budget) +
+      " · " +
+      esc(a.service) +
+      " · " +
+      stages[a.stage] +
+      '</p><button data-id="' +
+      a.id +
+      '">Review CRM record</button>',
+    '<div class="telegram"><b>➤ &nbsp; Telegram · Preview</b><h2>' +
+      esc(a.name) +
+      " · " +
+      money(a.budget) +
+      "</h2><p>" +
+      esc(a.goals) +
+      "</p><strong>" +
+      rating +
+      " points · " +
+      esc(a.timeline) +
+      "</strong></div>",
+    "<small>" +
+      decision +
+      "</small><h2>" +
+      esc(a.name) +
+      "</h2><p>" +
+      esc(a.service) +
+      " · " +
+      money(a.budget) +
+      " · " +
+      rating +
+      " points</p>" +
+      (approved
+        ? href("board", "See pipeline →")
+        : '<div class="choice"><button class="primary" id="qualify">Qualify lead</button>' +
+          (a.followup
+            ? href("board", "See pipeline →")
+            : '<button id="follow">Request details</button>') +
+          "</div>"),
+  ];
+  main.innerHTML =
+    heading(
+      "Workflow replay · #" + a.id,
+      "From enquiry to decision",
+      "Step through a simulated handoff. Your decision updates this tab’s CRM. No notification is sent.",
+      href("chat", "Open intake chat →"),
+    ) +
+    '<div class="journey"><div class="steps">' +
+    phases
+      .map(
+        ([label], i) =>
+          '<button data-step="' +
+          i +
+          '" ' +
+          (i === step ? 'aria-current="step"' : "") +
+          "><span>" +
+          (i < step ? "✓" : "0" + (i + 1)) +
+          "</span>" +
+          label +
+          "</button>",
+      )
+      .join("") +
+    '</div><section class="panel"><div class="dark row"><div><small>STEP 0' +
+    (step + 1) +
+    " / 07</small><h2>" +
+    phases[step][1] +
+    '</h2></div><span class="mark">✳</span></div><div class="frame" aria-live="polite">' +
+    preview[step] +
+    '</div><div class="row pad"><button id="play">▶ Replay</button><button id="next" class="primary">' +
+    (step === 6 ? "Start again" : "Next step →") +
+    "</button></div></section></div>";
+  main.querySelectorAll("[data-step]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        step = Number(b.dataset.step);
+        journey();
+      }),
+  );
+  $("#next").onclick = () => {
+    step = (step + 1) % 7;
+    journey();
+  };
+  function play(i) {
+    step = i;
+    journey();
+    if (i === 6) return;
+    $("#play").textContent = "Pause";
+    $("#play").onclick = journey;
+    replayTimer = setTimeout(() => play(i + 1), 2500);
+  }
+  $("#play").onclick = () => play(0);
+  if ($("#qualify"))
+    $("#qualify").onclick = () => {
+      move(a.id, 1);
+      journey();
+    };
+  if ($("#follow"))
+    $("#follow").onclick = () => {
+      a.followup = true;
+      a.history.push("Manager requested more details · simulation");
+      save();
+      journey();
+    };
+}
 function route() {
-  return ["board", "analytics"].includes(location.hash.slice(1))
+  return ["flow", "board", "analytics"].includes(location.hash.slice(1))
     ? location.hash.slice(1)
     : "chat";
 }
@@ -469,7 +642,9 @@ function render() {
     if (a.hash === "#" + route()) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
-  ({ chat, board, analytics })[route()]();
+  clearTimeout(replayTimer);
+  step = 0;
+  ({ flow: journey, chat, board, analytics })[route()]();
   main.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
@@ -503,7 +678,7 @@ document.addEventListener("change", (e) => {
 });
 $("#reset").onclick = () => {
   modal.innerHTML =
-    '<h2 id="modal-title">Reset the demo?</h2><p>Discard this tab’s changes and restore the 12 sample leads.</p><div class="choice"><button data-close>Cancel</button><button class="primary" data-reset>Restore sample data</button></div>';
+    '<h2 id="modal-title">Reset the demo?</h2><p>Discard this tab’s changes and restore the 16 sample leads.</p><div class="choice"><button data-close>Cancel</button><button class="primary" data-reset>Restore sample data</button></div>';
   modal.showModal();
 };
 window.addEventListener("hashchange", render);

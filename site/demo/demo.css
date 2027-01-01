@@ -637,3 +637,127 @@ dialog .primary {
     gap: 8px;
   }
 }
+
+.journey {
+  display: grid;
+  grid-template-columns: minmax(215px, 0.7fr) minmax(0, 1.5fr);
+  gap: 26px;
+  max-width: 990px;
+  margin: auto;
+}
+.steps {
+  display: grid;
+  gap: 7px;
+}
+.steps button {
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+}
+.steps button span {
+  background: #e4e9fb;
+  color: #344dac;
+  border-radius: 50%;
+  width: 32px;
+  line-height: 32px;
+  text-align: center;
+  font-size: 13px;
+}
+.steps button[aria-current],
+.steps button:hover {
+  background: white;
+  border-color: #8596ef;
+  color: #3047ae;
+}
+.steps button[aria-current] span {
+  background: #4056ce;
+  color: white;
+}
+.journey .dark {
+  padding: 26px;
+}
+.frame {
+  min-height: 290px;
+  padding: 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 15px;
+  overflow-wrap: anywhere;
+}
+.frame h2 {
+  font-size: clamp(22px, 3vw, 34px);
+  line-height: 1.2;
+}
+.frame .mine {
+  align-self: flex-end;
+}
+.telegram {
+  background: #ebf6ff;
+  color: #17486d;
+  border-radius: 20px 20px 20px 3px;
+  padding: 24px;
+  width: 100%;
+}
+.telegram b {
+  color: #00639c;
+}
+.telegram h2,
+.telegram p {
+  margin: 12px 0;
+}
+.journey .panel > .pad {
+  border-top: 1px solid #e0e5ee;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .frame {
+    animation: appear 0.25s ease-out;
+  }
+  @keyframes appear {
+    from {
+      transform: translateY(8px);
+    }
+  }
+}
+@media (max-width: 850px) {
+  .journey {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .steps button {
+    padding: 6px;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .steps button span {
+    display: none;
+  }
+  .frame {
+    padding: 16px;
+    min-height: 225px;
+  }
+  .journey .dark {
+    padding: 15px;
+  }
+}
+@media (max-width: 760px) {
+  nav {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+  }
+  nav a {
+    font-size: 13px;
+    padding: 8px 6px;
+  }
+}

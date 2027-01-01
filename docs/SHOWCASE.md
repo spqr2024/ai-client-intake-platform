@@ -1,4 +1,4 @@
-# Interactive showcase · 2.5
+# Interactive showcase · 2.6
 
 The public site serves site/demo as static HTML, CSS and JavaScript. It runs under a project subpath or directly from the extracted demo folder. The release also includes a single-file HTML build.
 
@@ -14,6 +14,14 @@ A score uses the same budget, urgency, goal length, name, service and email rule
 
 Open pipeline is the sum of proposed budgets outside Won. Won share divides won records by all completed leads, including samples. Neither measure proves revenue. All charts and counts are recomputed on each view. Search and service filters apply only to the pipeline and its export.
 
+## Tour transcript
+
+The opening slider uses a fictional email lead with a complete brief. The next scene is a capture of the hosted chat after a sample first name. The remaining walkthrough is an isolated browser simulation.
+
+Avery requests sales automation with a $5,000 budget and an urgent start. The interview records seven answers and scores the opportunity at 90 points. The handoff shows the brief, scoring rules, CRM entry and a Telegram preview. Qualify the lead, search for Avery, move the deal to Proposal and then Won. The sum of won budgets increases by $5,000. All figures are illustrative.
+
+There are 16 sample leads. Reset restores them immediately. The tab also expires changes after 30 minutes without a save.
+
 ## Verification
 
 From the repository root, using Node 22 or newer, install the browser test tools in a disposable checkout.
@@ -21,6 +29,7 @@ From the repository root, using Node 22 or newer, install the browser test tools
 ```sh
 npm install --no-save --no-package-lock playwright@1.66.1 axe-core@4.14.1
 npx playwright install chromium webkit
+node showcase-tests/portfolio.mjs
 node showcase-tests/demo.mjs
 node showcase-tests/offline.mjs
 ```

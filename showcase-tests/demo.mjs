@@ -49,9 +49,17 @@ for (const engine of [chromium, webkit]) {
     await p.click('summary:text-is("Conversation replay")');
     await shot("brief");
     await p.keyboard.press("Escape");
+    await click("Handoff");
+    await p.click('[data-step="5"]');
+    assert.match(await p.innerText(".telegram"), /Avery Chen/);
+    await p.click("#next");
+    await click("Request details");
+    await click("Qualify lead");
+    assert.match(await p.innerText(".frame"), /Qualified/);
     await click("Pipeline");
+    await p.selectOption('main [data-stage="1201"]', "0");
     await p.waitForSelector(".card");
-    assert.equal(await p.locator(".card").count(), 13);
+    assert.equal(await p.locator(".card").count(), 17);
     await shot("pipeline");
     if (engine === chromium) {
       await p
@@ -76,18 +84,23 @@ for (const engine of [chromium, webkit]) {
       assert.doesNotMatch(csv, /Maya Bell/);
     }
     await click("Analytics");
-    assert.equal(await p.innerText(".metric"), "13");
+    assert.equal(await p.innerText(".metric"), "17");
     assert.equal(await p.locator(".metric").nth(2).innerText(), "$13,200");
     await shot("analytics");
     await p.click("#reset");
     await click("Restore sample data");
-    assert.equal(await p.innerText(".metric"), "12");
+    assert.equal(await p.innerText(".metric"), "16");
     for (const width of [1440, 768, 390, 320]) {
       await p.setViewportSize({ width, height: width > 500 ? 900 : 844 });
-      for (const route of ["chat", "board", "analytics"]) {
+      for (const route of ["chat", "flow", "board", "analytics"]) {
         await p.goto(url + "#" + route);
         await p.waitForSelector(
-          { chat: ".composer", board: ".card", analytics: ".metric" }[route],
+          {
+            chat: ".composer",
+            flow: ".frame",
+            board: ".card",
+            analytics: ".metric",
+          }[route],
         );
         await fit();
         if (width === 390) await shot("mobile-" + route);

@@ -32,7 +32,7 @@ def _check_database(db: Session) -> dict:
         db.execute(text("SELECT 1"))
         return {"ok": True, "latency_ms": round((time.perf_counter() - started) * 1000, 2)}
     except Exception as exc:
-        return {"ok": False, "error": str(exc)[:200]}
+        return {"ok": False, "error": type(exc).__name__}
 
 
 def _check_cache() -> dict:
@@ -50,12 +50,13 @@ def _check_cache() -> dict:
             "latency_ms": round((time.perf_counter() - started) * 1000, 2),
         }
     except Exception as exc:
-        return {"ok": False, "configured": backend, "error": str(exc)[:200]}
+        return {"ok": False, "configured": backend, "error": type(exc).__name__}
 
 
 @router.get("/health")
-def health(db: Session = Depends(get_db)):
+def health(response: Response, db: Session = Depends(get_db)):
     """Backwards-compatible aggregate health check."""
+    response.headers["Cache-Control"] = "no-store"
     database = _check_database(db)
     return {"status": "ok" if database["ok"] else "degraded", "database": database["ok"]}
 

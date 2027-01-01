@@ -1,10 +1,12 @@
 <div align="center">
 
-# IntakeAI · Client Intake Platform
+# IntakeAI · Client Intake Platform 2.6
+
+[**Open Portfolio Edition →**](https://spqr2024.github.io/ai-client-intake-platform/)
 
 **Turn a conversation into a sales opportunity your team can follow up on.**
 
-[**Try the interview ↗**](https://spqr2024.github.io/ai-client-intake-platform/demo/) · [**Open the pipeline**](https://spqr2024.github.io/ai-client-intake-platform/demo/#board) · [**Explore analytics**](https://spqr2024.github.io/ai-client-intake-platform/demo/#analytics) · [**Watch the 75-second tour**](https://github.com/spqr2024/ai-client-intake-platform/releases/download/v2.5.0/AI-Intake-2.5.mp4)
+[**Try the interview ↗**](https://spqr2024.github.io/ai-client-intake-platform/demo/) · [**Open the pipeline**](https://spqr2024.github.io/ai-client-intake-platform/demo/#board) · [**Explore analytics**](https://spqr2024.github.io/ai-client-intake-platform/demo/#analytics) · [**Watch the 75-second tour**](https://github.com/spqr2024/ai-client-intake-platform/releases/download/v2.6.0/AI-Intake-2.6.mp4)
 
 [![Continuous integration](https://github.com/spqr2024/ai-client-intake-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/spqr2024/ai-client-intake-platform/actions/workflows/ci.yml)
 [![Backend and frontend test count](https://spqr2024.github.io/ai-client-intake-platform/tests.svg)](https://github.com/spqr2024/ai-client-intake-platform/actions/workflows/ci.yml)
@@ -12,15 +14,42 @@
 
 [![Intake assistant building a brief and qualifying the enquiry](docs/images/preview.gif)](https://spqr2024.github.io/ai-client-intake-platform/demo/)
 
-[Project site](https://spqr2024.github.io/ai-client-intake-platform/) · [Full application gallery](#application-gallery) · [Offline HTML](https://github.com/spqr2024/ai-client-intake-platform/releases/download/v2.5.0/IntakeAI-Demo.html) · [Release downloads](https://github.com/spqr2024/ai-client-intake-platform/releases/tag/v2.5.0) · [API reference](docs/API.md) · [MIT license](LICENSE)
+[Project site](https://spqr2024.github.io/ai-client-intake-platform/) · [Full application gallery](#application-gallery) · [Offline HTML](https://github.com/spqr2024/ai-client-intake-platform/releases/download/v2.6.0/IntakeAI-Demo.html) · [Release downloads](https://github.com/spqr2024/ai-client-intake-platform/releases/tag/v2.6.0) · [API reference](docs/API.md) · [MIT license](LICENSE)
 
 </div>
+
+## What a team can do with it
+
+| Use case | What the visitor provides | What the team receives |
+| --- | --- | --- |
+| Web studio | Scope, budget and deadline | A brief the estimator can review before the call |
+| Automation consultant | A process to improve and a preferred contact method | A ranked opportunity with the original conversation |
+| Small sales team | Enquiries from the website or Telegram | A shared pipeline with ownership and follow-up decisions |
+
+## Portfolio deployment
+
+```mermaid
+flowchart LR
+    Visitor --> Pages[GitHub Pages]
+    Pages --> Sandbox[Browser sandbox]
+    Pages -->|Live chat| Web[Next.js on Render]
+    Web --> API[FastAPI on Render]
+    Telegram <--> API
+    API --> DB[(Supabase PostgreSQL)]
+    API --> AI[OpenRouter]
+```
+
+The [portfolio](https://spqr2024.github.io/ai-client-intake-platform/) includes a budget slider, the tour and links to the live services. The sandbox contains **16 fictional leads** and works without the backend. The [handoff](https://spqr2024.github.io/ai-client-intake-platform/demo/#flow) previews a notification and lets you decide what happens next. Changes stay in the browser tab until reset, tab closure or 30 minutes without saved changes.
+
+**Live services** · [Chat with AI](https://intake-web.onrender.com/) · [Telegram bot](https://t.me/aiclient_intake_bot) · [API status](https://ai-client-intake-platform.onrender.com/health)
+
+Free instances can take a minute or longer to start. Live requests can reach external providers and the sales team. Use fictional details and avoid sensitive data. Staff access requires authorization. See [hosting notes](docs/PORTFOLIO.md).
 
 ## Follow one opportunity
 
 1. Start the [guided interview](https://spqr2024.github.io/ai-client-intake-platform/demo/) as **Avery Chen**. Choose **Automation**, the suggested goal, **$5,000**, **ASAP** and **Email**. Confirm the sample contact.
 2. Open the brief to see how the answers add up to **90/100**. Inspect the conversation and activity history.
-3. In the same tab, open **Pipeline** and move Avery to **Qualified**, then **Won**. Drag a card or use its stage menu.
+3. Open **Handoff** in the same tab, preview Telegram, then choose **Qualify lead**. Open **Pipeline** and mark Avery **Won**. Drag a card or use its stage menu.
 4. Check **Analytics**. The won budget rises from $8,200 to $13,200. These figures represent fictional budgets. Reset the demo to replay it.
 
 | [Chat and scoring](site/demo/demo.js) | [Sales pipeline](https://spqr2024.github.io/ai-client-intake-platform/demo/#board) |
@@ -222,11 +251,7 @@ For a scripted, non-random dataset instead, use `make seed`.
 
 ## 🚢 Deployment
 
-**[render.yaml](render.yaml)** describes the whole stack — API, dashboard,
-PostgreSQL and Redis. Render → *New → Blueprint* → pick this repository. Every
-secret is declared `sync: false` so Render prompts for it once and stores it
-encrypted; `JWT_SECRET` and `TELEGRAM_WEBHOOK_SECRET` are machine-generated, so
-no human ever picks them.
+The [hosting guide](docs/PORTFOLIO.md) describes the Render and Supabase setup used here. [render.yaml](render.yaml) is a separate reference deployment that provisions paid resources. Review its plans before using it.
 
 Set **`ENVIRONMENT=production`** and the API *refuses to boot* on unsafe
 configuration rather than serving traffic while insecure:
@@ -388,7 +413,7 @@ backend/app/
 frontend/app/     # landing + /admin (kanban CRM, analytics, prompts, audit, settings…)
 docs/             # architecture, API, deployment, troubleshooting, brand, portfolio
 site/             # the project page published to GitHub Pages
-render.yaml       # one-click Render blueprint: API, web, Postgres, Redis
+render.yaml       # optional paid Render blueprint: API, web, Postgres, Redis
 ```
 
 ## Application gallery

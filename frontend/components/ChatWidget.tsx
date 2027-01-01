@@ -14,13 +14,15 @@ function renderText(text: string) {
   return text.split("\n").map((line, i) => (
     <span key={i}>
       {i > 0 && <br />}
-      {line.split(/(\*\*[^*]+\*\*)/g).map((part, j) =>
-        part.startsWith("**") && part.endsWith("**") ? (
-          <strong key={j}>{part.slice(2, -2)}</strong>
-        ) : (
-          <span key={j}>{part}</span>
-        )
-      )}
+      {line
+        .split(/(\*\*[^*]+\*\*)/g)
+        .map((part, j) =>
+          part.startsWith("**") && part.endsWith("**") ? (
+            <strong key={j}>{part.slice(2, -2)}</strong>
+          ) : (
+            <span key={j}>{part}</span>
+          ),
+        )}
     </span>
   ));
 }
@@ -51,8 +53,12 @@ export default function ChatWidget({
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, typing]);
 
+  const starting = useRef(false);
   const startChat = useCallback(async () => {
+    if (starting.current) return;
+    starting.current = true;
     setError("");
+    setQuickReplies([]);
     setMessages([]);
     setDone(false);
     setTyping(true);
@@ -61,14 +67,20 @@ export default function ChatWidget({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ language: lang, workspace }),
+        signal: AbortSignal.timeout(95000),
       });
       const body = await resp.json();
+      if (!resp.ok || !body.conversation_id)
+        throw new Error("Chat unavailable");
       setConversationId(body.conversation_id);
       setMessages([{ sender: "bot", text: body.bot_message }]);
       setQuickReplies(body.quick_replies || []);
     } catch {
-      setError("Could not reach the server. Is the backend running?");
+      setError(
+        "The service is taking longer than expected. Use the restart button to retry.",
+      );
     } finally {
+      starting.current = false;
       setTyping(false);
     }
   }, [lang, workspace]);
@@ -116,9 +128,9 @@ export default function ChatWidget({
 
       source.addEventListener("delta", (event) => {
         const { delta } = JSON.parse((event as MessageEvent).data);
-        setTyping(false);
+        const firstChunk = !started;
         setMessages((m) => {
-          if (!started) return [...m, { sender: "bot", text: delta }];
+          if (firstChunk) return [...m, { sender: "bot", text: delta }];
           const copy = [...m];
           copy[copy.length - 1] = {
             ...copy[copy.length - 1],
@@ -184,20 +196,35 @@ export default function ChatWidget({
   }
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex h-[560px] w-[380px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-      <div style={{ backgroundColor: brandColor }} className="flex items-center justify-between px-4 py-3 text-white">
+    <div className="fixed bottom-6 right-6 z-50 flex h-[560px] max-h-[calc(100dvh-3rem)] w-[380px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+      <div
+        style={{ backgroundColor: brandColor }}
+        className="flex items-center justify-between px-4 py-3 text-white"
+      >
         <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-lg">🤖</span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-lg">
+            🤖
+          </span>
           <div>
             <div className="text-sm font-semibold">{botName}</div>
-            <div className="text-xs text-indigo-200">online 24/7</div>
+            <div className="text-xs text-indigo-200">
+              {conversationId ? "Connected" : "Client intake"}
+            </div>
           </div>
         </div>
         <div className="flex items-center gap-1">
-          <button onClick={restart} title={t(lang, "chatRestart")} className="rounded p-1.5 hover:bg-white/15">
+          <button
+            disabled={typing}
+            onClick={restart}
+            title={t(lang, "chatRestart")}
+            className="rounded p-1.5 hover:bg-white/15"
+          >
             ↺
           </button>
-          <button onClick={() => setOpen(false)} className="rounded p-1.5 hover:bg-white/15">
+          <button
+            onClick={() => setOpen(false)}
+            className="rounded p-1.5 hover:bg-white/15"
+          >
             ✕
           </button>
         </div>
@@ -205,9 +232,16 @@ export default function ChatWidget({
 
       <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4">
         {messages.map((message, i) => (
-          <div key={i} className={`flex ${message.sender === "user" ? "justify-end" : "justify-start"}`}>
+          <div
+            key={i}
+            className={`flex ${message.sender === "user" ? "justify-end" : "justify-start"}`}
+          >
             <div
-              style={message.sender === "user" ? { backgroundColor: brandColor } : undefined}
+              style={
+                message.sender === "user"
+                  ? { backgroundColor: brandColor }
+                  : undefined
+              }
               className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${
                 message.sender === "user"
                   ? "rounded-br-sm text-white"
@@ -218,6 +252,13 @@ export default function ChatWidget({
             </div>
           </div>
         ))}
+        {typing && !conversationId && (
+          <p role="status" className="text-xs text-slate-700">
+            {lang === "en"
+              ? "Connecting securely. After a pause, startup can take about a minute."
+              : "Підключення може тривати до хвилини."}
+          </p>
+        )}
         {typing && (
           <div className="flex justify-start">
             <div className="rounded-2xl rounded-bl-sm border border-slate-200 bg-white px-4 py-3">
@@ -233,7 +274,11 @@ export default function ChatWidget({
             </div>
           </div>
         )}
-        {error && <div className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</div>}
+        {error && (
+          <div className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">
+            {error}
+          </div>
+        )}
         {done && (
           <div className="rounded-lg bg-emerald-50 px-3 py-2 text-center text-xs text-emerald-700">
             {t(lang, "chatDone")}
@@ -291,7 +336,7 @@ export default function ChatWidget({
         />
         <button
           type="submit"
-          disabled={!input.trim() || typing || done}
+          disabled={!conversationId || !input.trim() || typing || done}
           style={{ backgroundColor: brandColor }}
           className="rounded-lg px-3.5 py-2 text-sm font-medium text-white transition hover:opacity-90 disabled:opacity-40"
         >

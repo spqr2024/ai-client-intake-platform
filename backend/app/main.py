@@ -130,6 +130,21 @@ async def _reminder_scheduler() -> None:
             report_error(exc, component="reminder_scheduler")
 
 
+async def _telegram_preflight() -> None:
+    """Read-only registration check. Never log Telegram URLs or chat IDs."""
+    from app.doctor import check_telegram
+
+    settings = get_settings()
+    if not (settings.telegram_bot_token and settings.telegram_webhook_secret):
+        return
+    try:
+        results = await check_telegram(send_test=False)
+        for status, label, _ in results:
+            logger.info("Integration check %s %s", label, status)
+    except Exception as exc:
+        logger.warning("Telegram preflight unavailable (%s)", type(exc).__name__)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()
@@ -164,6 +179,7 @@ async def lifespan(app: FastAPI):
     finally:
         db.close()
     background = [
+        asyncio.create_task(_telegram_preflight()),
         asyncio.create_task(_stale_conversation_reaper()),
         asyncio.create_task(queue.worker_loop()),
         asyncio.create_task(_reminder_scheduler()),
@@ -241,6 +257,13 @@ def create_app() -> FastAPI:
                     },
                 )
 
+        # Only the aggregate health response is shared with the static portfolio.
+        origin = request.headers.get("origin")
+        if request.url.path == "/health" and origin == "https://spqr2024.github.io":
+            response.headers["Access-Control-Allow-Origin"] = origin
+            if "Access-Control-Allow-Credentials" in response.headers:
+                del response.headers["Access-Control-Allow-Credentials"]
+            response.headers.add_vary_header("Origin")
         response.headers["X-Request-ID"] = request_id
         for header, value in SECURITY_HEADERS.items():
             response.headers.setdefault(header, value)

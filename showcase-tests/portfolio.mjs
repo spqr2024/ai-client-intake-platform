@@ -53,7 +53,9 @@ for (const engine of [chromium, webkit]) {
       await p.route("**/health", (route) => route.abort());
       await p.click("#launch");
       await p.waitForSelector("text=Still waiting for the API");
-      await p.click('dialog a[href="demo/"]');
+      await p.click('dialog a[href="demo/index.html"]');
+      await p.locator(".composer input").waitFor();
+      assert.equal(await p.locator("h1").innerText(), "Start a conversation");
     } else {
       await p.click("#launch");
       await p.waitForSelector("text=The API is ready", { timeout: 95000 });
